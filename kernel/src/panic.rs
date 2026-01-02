@@ -20,9 +20,7 @@ fn panic(info: &PanicInfo) -> ! {
         );
     }
 
-    if let Some(message) = info.message() {
-        serial_println!("Message: {}", message);
-    }
+    serial_println!("Message: {}", info.message());
 
     serial_println!("==================================================");
     serial_println!("\n");

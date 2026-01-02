@@ -5,8 +5,8 @@ edition = "2021"
 authors = ["Samuel Reed"]
 
 [dependencies]
-# Bootloader - v0.9 is simpler and works with cargo bootimage
-bootloader = "0.9"
+# Limine bootloader protocol - simple and reliable UEFI boot
+limine = "0.5"
 
 # Core utilities
 volatile = "0.4"
@@ -34,6 +34,8 @@ version = "0.3"
 default-features = false
 features = ["regular", "size_16"]
 
-[package.metadata.bootimage]
-# Boot configuration
-test-args = ["-device", "isa-debug-exit,iobase=0xf4,iosize=0x04"]
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"

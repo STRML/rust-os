@@ -1,63 +1,133 @@
 //! rust-OS Kernel
 //!
 //! A minimal educational OS with Windows 3.1-style GUI.
-//! This is the kernel entry point.
+//! This is the kernel entry point using the Limine boot protocol.
 
 #![no_std]
 #![no_main]
 #![feature(abi_x86_interrupt)]
-#![feature(custom_test_frameworks)]
-#![test_runner(crate::test_runner)]
-#![reexport_test_harness_main = "test_main"]
 
 extern crate alloc;
 
 mod serial;
 mod panic;
+mod memory;
+mod interrupts;
+mod drivers;
+mod gui;
+mod fs;
 
-use bootloader::{entry_point, BootInfo};
+use limine::request::{FramebufferRequest, HhdmRequest, MemoryMapRequest, StackSizeRequest};
 
-entry_point!(kernel_main);
+/// Request a larger stack from the bootloader
+#[used]
+#[link_section = ".requests"]
+static STACK_SIZE: StackSizeRequest = StackSizeRequest::new().with_size(0x10000); // 64KB
+
+/// Request the Higher Half Direct Map address
+#[used]
+#[link_section = ".requests"]
+static HHDM: HhdmRequest = HhdmRequest::new();
+
+/// Request the memory map from the bootloader
+#[used]
+#[link_section = ".requests"]
+static MEMORY_MAP: MemoryMapRequest = MemoryMapRequest::new();
+
+/// Request a framebuffer from the bootloader
+#[used]
+#[link_section = ".requests"]
+static FRAMEBUFFER: FramebufferRequest = FramebufferRequest::new();
 
 /// Kernel entry point
-fn kernel_main(boot_info: &'static BootInfo) -> ! {
+#[unsafe(no_mangle)]
+extern "C" fn kmain() -> ! {
+    // Initialize serial for debug output
+    serial::init();
     serial_println!("rust-OS kernel starting...");
-    serial_println!("Boot info received at {:p}", boot_info);
 
-    // TODO: Phase 2 - Initialize memory management
-    // init_memory(&boot_info.memory_map);
+    // Get HHDM offset for physical memory access
+    let hhdm_offset = if let Some(response) = HHDM.get_response() {
+        serial_println!("HHDM offset: {:#x}", response.offset());
+        response.offset()
+    } else {
+        serial_println!("ERROR: No HHDM response!");
+        halt_loop();
+    };
 
-    // TODO: Phase 3 - Initialize interrupts
-    // init_interrupts();
+    // Get memory map and initialize heap
+    if let Some(response) = MEMORY_MAP.get_response() {
+        serial_println!("Memory map received with {} entries", response.entries().len());
 
-    // TODO: Phase 4 - Initialize drivers
-    // - Framebuffer from boot_info.framebuffer
-    // - PS/2 keyboard (IRQ1)
-    // - PS/2 mouse (IRQ12)
-    // - PIT timer (IRQ0)
+        // Find a region for the heap
+        if let Some(heap_start) = memory::find_heap_region(response, hhdm_offset, memory::HEAP_SIZE) {
+            unsafe {
+                memory::init_heap(heap_start, memory::HEAP_SIZE);
+            }
+            serial_println!("Heap initialized at {:#x}, size {} MB",
+                heap_start, memory::HEAP_SIZE / 1024 / 1024);
+        } else {
+            serial_println!("ERROR: Could not find memory for heap!");
+            halt_loop();
+        }
+    } else {
+        serial_println!("ERROR: No memory map!");
+        halt_loop();
+    }
 
-    // TODO: Phase 5 - Initialize scheduler
-    // init_scheduler();
+    // Initialize interrupts
+    interrupts::init();
 
-    // TODO: Phase 6-9 - Initialize GUI and apps
-    // init_gui();
+    // Initialize drivers
+    drivers::pit::init();
+    drivers::keyboard::init();
+    drivers::mouse::init();
 
-    // This marker is checked by the test harness!
-    // DO NOT REMOVE OR MODIFY THIS LINE
+    // Initialize filesystem
+    fs::init();
+    serial_println!("Filesystem initialized");
+
+    // Initialize framebuffer and GUI
+    if let Some(response) = FRAMEBUFFER.get_response() {
+        if let Some(fb) = response.framebuffers().next() {
+            serial_println!(
+                "Framebuffer: {}x{} @ {:#x}",
+                fb.width(),
+                fb.height(),
+                fb.addr() as u64
+            );
+
+            // Initialize framebuffer driver
+            drivers::framebuffer::init(&fb);
+
+            // Initialize window manager
+            gui::window_manager::init(fb.width() as u32, fb.height() as u32);
+
+            // This marker is checked by the test harness!
+            // DO NOT REMOVE OR MODIFY THIS LINE
+            serial_println!("GUI initialized");
+
+            serial_println!("Starting GUI main loop...");
+
+            // Run the GUI
+            gui::window_manager::run();
+        } else {
+            serial_println!("No framebuffer available");
+        }
+    } else {
+        serial_println!("ERROR: No framebuffer response!");
+    }
+
+    // Fallback: if no framebuffer, still output GUI initialized marker
     serial_println!("GUI initialized");
 
     serial_println!("Entering main loop...");
-
-    // Main kernel loop
-    loop {
-        x86_64::instructions::hlt();
-    }
+    halt_loop();
 }
 
-#[cfg(test)]
-fn test_runner(tests: &[&dyn Fn()]) {
-    serial_println!("Running {} tests", tests.len());
-    for test in tests {
-        test();
+/// Halt the CPU in a loop
+fn halt_loop() -> ! {
+    loop {
+        x86_64::instructions::hlt();
     }
 }

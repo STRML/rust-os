@@ -12,11 +12,12 @@ const COM1: u16 = 0x3F8;
 
 lazy_static! {
     /// Global serial port writer
-    pub static ref SERIAL1: Mutex<SerialPort> = {
-        let mut port = SerialPort::new(COM1);
-        port.init();
-        Mutex::new(port)
-    };
+    pub static ref SERIAL1: Mutex<SerialPort> = Mutex::new(SerialPort::new(COM1));
+}
+
+/// Initialize the serial port. Call this before using serial_println!
+pub fn init() {
+    SERIAL1.lock().init();
 }
 
 /// Serial port wrapper
