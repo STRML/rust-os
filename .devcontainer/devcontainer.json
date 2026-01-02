@@ -1,0 +1,25 @@
+{
+  "name": "rust-OS Development",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "runArgs": [
+    "--device=/dev/kvm"
+  ],
+  "postStartCommand": "Xvfb :99 -screen 0 1280x1024x24 &",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "vadimcn.vscode-lldb"
+      ]
+    },
+    "claude": {
+      "plugins": [".ralph-wiggum"]
+    }
+  },
+  "mounts": [],
+  "forwardPorts": [],
+  "remoteUser": "root"
+}

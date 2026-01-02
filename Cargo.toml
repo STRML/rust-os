@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["kernel"]
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+lto = true
+
+# Bootloader for creating bootable disk image
+[workspace.dependencies]
+bootloader = "0.11"

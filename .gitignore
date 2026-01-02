@@ -1,0 +1,25 @@
+# Build artifacts
+/target/
+**/*.rs.bk
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+.test-serial.log
+*.png
+!tests/screenshots/ref_*.png
+
+# Local config
+.env
+.envrc
+
+# Claude local state
+.claude/*.local.*

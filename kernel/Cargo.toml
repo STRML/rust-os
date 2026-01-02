@@ -1,0 +1,39 @@
+[package]
+name = "rust-os-kernel"
+version = "0.1.0"
+edition = "2021"
+authors = ["Samuel Reed"]
+
+[dependencies]
+# Bootloader - v0.9 is simpler and works with cargo bootimage
+bootloader = "0.9"
+
+# Core utilities
+volatile = "0.4"
+spin = "0.9"
+x86_64 = "0.14"
+
+# Hardware drivers
+pic8259 = "0.10"
+pc-keyboard = "0.7"
+
+# Memory allocation
+linked_list_allocator = "0.10"
+
+# Async primitives (no_std compatible)
+conquer-once = { version = "0.4", default-features = false }
+crossbeam-queue = { version = "0.3", default-features = false, features = ["alloc"] }
+
+[dependencies.lazy_static]
+version = "1.5"
+features = ["spin_no_std"]
+
+# Font rendering for GUI
+[dependencies.noto-sans-mono-bitmap]
+version = "0.3"
+default-features = false
+features = ["regular", "size_16"]
+
+[package.metadata.bootimage]
+# Boot configuration
+test-args = ["-device", "isa-debug-exit,iobase=0xf4,iosize=0x04"]
