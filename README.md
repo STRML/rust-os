@@ -2,6 +2,8 @@
 
 A minimal educational operating system written in Rust with a Windows 3.1-style GUI.
 
+![rust-OS Demo](demo.png)
+
 ## Features
 
 - **x86_64 kernel** running on QEMU
