@@ -37,18 +37,36 @@ impl Widget for TextBox {
         fb.fill_rect(rect, colors::WHITE);
         fb.draw_rect(rect, colors::DARK_GRAY);
 
-        // Text
         let text_x = rect.x + 2;
-        let text_y = rect.y + 2;
+        let mut text_y = rect.y + 2;
+        let char_width = 8;
+        let line_height = 16;
+        let max_chars_per_line = ((rect.width - 4) / char_width as u32) as usize;
+        let max_lines = ((rect.height - 4) / line_height as u32) as usize;
 
-        // Simple single-line rendering
-        let visible_text: String = self.text.chars().skip(self.scroll_offset).collect();
-        fb.draw_text(text_x, text_y, &visible_text, colors::BLACK);
+        // Word wrap rendering
+        let mut current_line = String::new();
+        let mut lines_drawn = 0;
 
-        // Draw cursor
-        let cursor_x = text_x + ((self.cursor - self.scroll_offset) * 8) as i32;
-        if cursor_x < rect.right() - 2 {
-            fb.vline(cursor_x, rect.y + 2, rect.bottom() - 2, colors::BLACK);
+        for c in self.text.chars() {
+            if c == '\n' || current_line.len() >= max_chars_per_line {
+                if lines_drawn < max_lines {
+                    fb.draw_text(text_x, text_y, &current_line, colors::BLACK);
+                    text_y += line_height;
+                    lines_drawn += 1;
+                }
+                current_line.clear();
+                if c != '\n' {
+                    current_line.push(c);
+                }
+            } else {
+                current_line.push(c);
+            }
+        }
+
+        // Draw remaining text
+        if !current_line.is_empty() && lines_drawn < max_lines {
+            fb.draw_text(text_x, text_y, &current_line, colors::BLACK);
         }
     }
 

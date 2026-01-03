@@ -34,10 +34,13 @@ impl DesktopIcon {
         // Draw the actual icon
         super::icons::draw_icon(fb, self.rect.x + 16, self.rect.y, self.app_id);
 
-        // Draw icon label
+        // Draw icon label (centered)
         let text_y = self.rect.y + 40;
         let text_color = if self.selected { colors::WHITE } else { colors::WHITE };
-        fb.draw_text(self.rect.x + 4, text_y, &self.name, text_color);
+        let char_width = 8;
+        let text_width = self.name.len() as i32 * char_width;
+        let text_x = self.rect.x + (self.rect.width as i32 - text_width) / 2;
+        fb.draw_text(text_x, text_y, &self.name, text_color);
     }
 }
 

@@ -158,6 +158,14 @@ impl WindowManager {
                             offset_x: x - window.rect.x,
                             offset_y: y - window.rect.y,
                         });
+                    } else {
+                        // Click in client area - forward to widget
+                        let client = window.client_rect();
+                        if client.contains(x, y) {
+                            if let Some(ref mut content) = self.windows[i].content {
+                                content.handle_click(x - client.x, y - client.y);
+                            }
+                        }
                     }
 
                     // Focus window

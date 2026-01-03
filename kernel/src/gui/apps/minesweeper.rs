@@ -88,6 +88,59 @@ impl MinesweeperGame {
     }
 }
 
+impl MinesweeperGame {
+    fn reveal(&mut self, x: usize, y: usize) {
+        if x >= GRID_SIZE || y >= GRID_SIZE || self.game_over {
+            return;
+        }
+
+        let cell = &mut self.grid[y][x];
+        if cell.state != CellState::Hidden {
+            return;
+        }
+
+        cell.state = CellState::Revealed;
+
+        if cell.has_mine {
+            self.game_over = true;
+            self.won = false;
+            // Reveal all mines
+            for row in &mut self.grid {
+                for c in row {
+                    if c.has_mine {
+                        c.state = CellState::Revealed;
+                    }
+                }
+            }
+        } else if cell.adjacent_mines == 0 {
+            // Flood fill reveal empty cells
+            for dy in -1i32..=1 {
+                for dx in -1i32..=1 {
+                    let nx = x as i32 + dx;
+                    let ny = y as i32 + dy;
+                    if nx >= 0 && nx < GRID_SIZE as i32 && ny >= 0 && ny < GRID_SIZE as i32 {
+                        self.reveal(nx as usize, ny as usize);
+                    }
+                }
+            }
+        }
+
+        // Check win condition
+        let mut all_safe_revealed = true;
+        for row in &self.grid {
+            for c in row {
+                if !c.has_mine && c.state != CellState::Revealed {
+                    all_safe_revealed = false;
+                }
+            }
+        }
+        if all_safe_revealed && !self.game_over {
+            self.game_over = true;
+            self.won = true;
+        }
+    }
+}
+
 impl Widget for MinesweeperGame {
     fn render(&self, fb: &mut Framebuffer, rect: Rect) {
         for y in 0..GRID_SIZE {
@@ -135,6 +188,20 @@ impl Widget for MinesweeperGame {
         if self.game_over {
             let msg = if self.won { "You Win!" } else { "Game Over" };
             fb.draw_text(rect.x + 50, rect.y + 200, msg, colors::RED);
+        }
+    }
+
+    fn handle_click(&mut self, x: i32, y: i32) {
+        if self.game_over {
+            return;
+        }
+
+        // Convert click position to grid cell
+        let cell_x = x / CELL_SIZE as i32;
+        let cell_y = y / CELL_SIZE as i32;
+
+        if cell_x >= 0 && cell_x < GRID_SIZE as i32 && cell_y >= 0 && cell_y < GRID_SIZE as i32 {
+            self.reveal(cell_x as usize, cell_y as usize);
         }
     }
 }
