@@ -144,6 +144,10 @@ fn read_data() -> u8 {
 
 /// Initialize the PS/2 mouse
 pub fn init() {
+    // Disable interrupts during init to prevent race conditions
+    // (interrupt handler would steal the ACK bytes)
+    x86_64::instructions::interrupts::disable();
+
     // Enable auxiliary device (mouse)
     send_command(0xA8);
 
@@ -165,6 +169,9 @@ pub fn init() {
     // Enable mouse
     send_mouse_data(0xF4);
     let _ = read_data(); // ACK
+
+    // Re-enable interrupts now that init is complete
+    x86_64::instructions::interrupts::enable();
 
     serial_println!("Mouse initialized");
 }

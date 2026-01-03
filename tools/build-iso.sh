@@ -8,6 +8,9 @@ KERNEL_DIR="$PROJECT_ROOT/kernel"
 TARGET_DIR="$PROJECT_ROOT/target"
 LIMINE_DIR="/tmp/limine"
 
+# Ensure nightly Rust toolchain is used (workaround for Homebrew Rust conflict)
+export PATH="$HOME/.rustup/toolchains/nightly-aarch64-apple-darwin/bin:$PATH"
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -74,8 +77,23 @@ echo -e "${GREEN}=== ISO created: $ISO_FILE ===${NC}"
 # Test with QEMU
 echo -e "${GREEN}=== Testing boot (60 seconds) ===${NC}"
 rm -f /tmp/serial.log
+
+# Find OVMF/EDK2 firmware (macOS vs Linux paths)
+if [[ -f "/opt/homebrew/share/qemu/edk2-x86_64-code.fd" ]]; then
+    OVMF_BIOS="/opt/homebrew/share/qemu/edk2-x86_64-code.fd"
+elif [[ -f "/usr/local/share/qemu/edk2-x86_64-code.fd" ]]; then
+    OVMF_BIOS="/usr/local/share/qemu/edk2-x86_64-code.fd"
+elif [[ -f "/usr/share/qemu/OVMF.fd" ]]; then
+    OVMF_BIOS="/usr/share/qemu/OVMF.fd"
+elif [[ -f "/usr/share/OVMF/OVMF_CODE.fd" ]]; then
+    OVMF_BIOS="/usr/share/OVMF/OVMF_CODE.fd"
+else
+    echo -e "${RED}ERROR: Could not find OVMF/EDK2 UEFI firmware${NC}"
+    exit 1
+fi
+
 timeout 60 qemu-system-x86_64 \
-    -bios /usr/share/qemu/OVMF.fd \
+    -bios "$OVMF_BIOS" \
     -cdrom "$ISO_FILE" \
     -m 128M \
     -display none \

@@ -6,4 +6,4 @@ build-std = ["core", "compiler_builtins", "alloc"]
 build-std-features = ["compiler-builtins-mem"]
 
 [target.x86_64-unknown-none]
-rustflags = ["-C", "link-arg=-T/code/kernel/linker.ld", "-C", "link-arg=-no-pie"]
+rustflags = ["-C", "link-arg=-L/Users/samuelreed/git/oss/rust-OS/kernel", "-C", "link-arg=-Tlinker.ld", "-C", "link-arg=-no-pie"]

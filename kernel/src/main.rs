@@ -12,6 +12,7 @@ extern crate alloc;
 mod serial;
 mod panic;
 mod memory;
+mod sync;
 mod interrupts;
 mod drivers;
 mod gui;

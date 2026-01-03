@@ -6,6 +6,7 @@ use x86_64::structures::idt::{InterruptDescriptorTable, InterruptStackFrame, Pag
 use lazy_static::lazy_static;
 use pic8259::ChainedPics;
 use spin::Mutex;
+use core::sync::atomic::{AtomicU64, Ordering};
 
 use crate::serial_println;
 
@@ -60,7 +61,22 @@ lazy_static! {
 pub fn init() {
     IDT.load();
     unsafe {
-        PICS.lock().initialize();
+        let mut pics = PICS.lock();
+        pics.initialize();
+
+        // Unmask IRQs we need:
+        // IRQ0 = Timer, IRQ1 = Keyboard, IRQ12 = Mouse
+        // PIC1 mask: bits 0,1 = timer,keyboard (unmask = 0)
+        // PIC2 mask: bit 4 = mouse/IRQ12 (unmask = 0)
+        // Also unmask IRQ2 on PIC1 (cascade to PIC2)
+        use x86_64::instructions::port::Port;
+        let mut pic1_data: Port<u8> = Port::new(0x21);
+        let mut pic2_data: Port<u8> = Port::new(0xA1);
+
+        // Unmask: Timer(0), Keyboard(1), Cascade(2) on PIC1
+        pic1_data.write(0b11111000);
+        // Unmask: Mouse(4) on PIC2 (IRQ12 = IRQ8 + 4)
+        pic2_data.write(0b11101111);
     }
     x86_64::instructions::interrupts::enable();
     serial_println!("Interrupts initialized");
@@ -103,16 +119,21 @@ extern "x86-interrupt" fn general_protection_fault_handler(
 
 // === Hardware Interrupt Handlers ===
 
-/// Global tick counter for timer
-static TICKS: Mutex<u64> = Mutex::new(0);
+/// Global tick counter for timer (atomic to avoid lock contention)
+static TICKS: AtomicU64 = AtomicU64::new(0);
 
 /// Get current tick count
 pub fn get_ticks() -> u64 {
-    *TICKS.lock()
+    TICKS.load(Ordering::Relaxed)
 }
 
 extern "x86-interrupt" fn timer_interrupt_handler(_stack_frame: InterruptStackFrame) {
-    *TICKS.lock() += 1;
+    let ticks = TICKS.fetch_add(1, Ordering::Relaxed) + 1;
+
+    // Print every 100 ticks (1 second at 100Hz) to verify timer works
+    if ticks % 100 == 0 {
+        serial_println!("T:{}", ticks);
+    }
 
     unsafe {
         PICS.lock().notify_end_of_interrupt(InterruptIndex::Timer.as_u8());
@@ -138,6 +159,9 @@ extern "x86-interrupt" fn mouse_interrupt_handler(_stack_frame: InterruptStackFr
 
     let mut port = Port::new(0x60);
     let packet: u8 = unsafe { port.read() };
+
+    // Debug: show mouse packet
+    serial_println!("M:{:02x}", packet);
 
     // Queue the mouse packet for later processing
     crate::drivers::mouse::add_packet(packet);

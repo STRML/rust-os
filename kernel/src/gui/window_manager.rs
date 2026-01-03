@@ -272,6 +272,7 @@ pub fn init(width: u32, height: u32) {
 
 /// Run the main GUI loop
 pub fn run() -> ! {
+    serial_println!("Entering run loop...");
     loop {
         // Process input
         WINDOW_MANAGER.lock().tick();
