@@ -4,6 +4,7 @@ members = ["kernel"]
 
 [profile.dev]
 panic = "abort"
+opt-level = 2  # Enable optimizations for GUI performance
 
 [profile.release]
 panic = "abort"

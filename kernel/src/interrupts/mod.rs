@@ -128,12 +128,7 @@ pub fn get_ticks() -> u64 {
 }
 
 extern "x86-interrupt" fn timer_interrupt_handler(_stack_frame: InterruptStackFrame) {
-    let ticks = TICKS.fetch_add(1, Ordering::Relaxed) + 1;
-
-    // Print every 100 ticks (1 second at 100Hz) to verify timer works
-    if ticks % 100 == 0 {
-        serial_println!("T:{}", ticks);
-    }
+    TICKS.fetch_add(1, Ordering::Relaxed);
 
     unsafe {
         PICS.lock().notify_end_of_interrupt(InterruptIndex::Timer.as_u8());
@@ -159,9 +154,6 @@ extern "x86-interrupt" fn mouse_interrupt_handler(_stack_frame: InterruptStackFr
 
     let mut port = Port::new(0x60);
     let packet: u8 = unsafe { port.read() };
-
-    // Debug: show mouse packet
-    serial_println!("M:{:02x}", packet);
 
     // Queue the mouse packet for later processing
     crate::drivers::mouse::add_packet(packet);

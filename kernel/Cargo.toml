@@ -36,6 +36,7 @@ features = ["regular", "size_16", "unicode-basic-latin"]
 
 [profile.dev]
 panic = "abort"
+opt-level = 2  # Enable optimizations for performance
 
 [profile.release]
 panic = "abort"

@@ -141,10 +141,9 @@ impl Framebuffer {
         let pixels = self.back.len() / 4;
         let ptr = self.back.as_mut_ptr() as *mut u32;
 
+        // Use direct writes - back buffer is regular RAM, not MMIO
         for i in 0..pixels {
-            unsafe {
-                ptr.add(i).write_volatile(pixel);
-            }
+            unsafe { *ptr.add(i) = pixel; }
         }
     }
 
@@ -158,17 +157,33 @@ impl Framebuffer {
         let offset = (y as usize) * self.pitch + (x as usize) * (self.bpp / 8);
         if offset + 4 <= self.back.len() {
             let ptr = self.back.as_mut_ptr().wrapping_add(offset) as *mut u32;
-            unsafe {
-                ptr.write_volatile(color.to_u32());
-            }
+            // Direct write - back buffer is regular RAM
+            unsafe { *ptr = color.to_u32(); }
         }
     }
 
-    /// Draw a filled rectangle
+    /// Draw a filled rectangle (optimized with direct scanline writes)
     pub fn fill_rect(&mut self, rect: Rect, color: Color) {
-        for y in rect.y..rect.bottom() {
-            for x in rect.x..rect.right() {
-                self.set_pixel(x, y, color);
+        let pixel = color.to_u32();
+
+        // Clamp bounds once at start
+        let x_start = rect.x.max(0) as usize;
+        let x_end = rect.right().min(self.width as i32) as usize;
+        let y_start = rect.y.max(0) as usize;
+        let y_end = rect.bottom().min(self.height as i32) as usize;
+
+        if x_start >= x_end || y_start >= y_end {
+            return;
+        }
+
+        let bpp = self.bpp / 8;
+        let width = x_end - x_start;
+
+        for y in y_start..y_end {
+            let row_offset = y * self.pitch + x_start * bpp;
+            let ptr = unsafe { self.back.as_mut_ptr().add(row_offset) as *mut u32 };
+            for x in 0..width {
+                unsafe { *ptr.add(x) = pixel; }
             }
         }
     }

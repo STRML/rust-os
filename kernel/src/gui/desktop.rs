@@ -31,15 +31,8 @@ impl DesktopIcon {
             fb.fill_rect(self.rect, colors::NAVY);
         }
 
-        // Draw simple icon (just a square for now)
-        let icon_rect = Rect::new(
-            self.rect.x + 16,
-            self.rect.y + 4,
-            32,
-            32,
-        );
-        fb.fill_rect(icon_rect, colors::WHITE);
-        fb.draw_rect(icon_rect, colors::BLACK);
+        // Draw the actual icon
+        super::icons::draw_icon(fb, self.rect.x + 16, self.rect.y, self.app_id);
 
         // Draw icon label
         let text_y = self.rect.y + 40;

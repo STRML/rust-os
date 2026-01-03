@@ -7,6 +7,7 @@ pub mod desktop;
 pub mod window_manager;
 pub mod widgets;
 pub mod apps;
+pub mod icons;
 
 pub use window::{Window, WindowId};
 pub use desktop::Desktop;
