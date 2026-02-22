@@ -36,6 +36,7 @@ pub struct WindowManager {
     cursor_x: i32,
     cursor_y: i32,
     last_click_time: u64,
+    last_left_down: bool,
     screen_width: u32,
     screen_height: u32,
 }
@@ -51,6 +52,7 @@ impl WindowManager {
             cursor_x: 100,
             cursor_y: 100,
             last_click_time: 0,
+            last_left_down: false,
             screen_width: 800,
             screen_height: 600,
         }
@@ -136,8 +138,12 @@ impl WindowManager {
             }
         }
 
+        // Only process click on the button-down edge (false -> true)
+        let left_edge = event.buttons.left && !self.last_left_down;
+        self.last_left_down = event.buttons.left;
+
         // Check for clicks
-        if event.buttons.left {
+        if left_edge {
             // Check windows from top to bottom (reverse order)
             for i in (0..self.windows.len()).rev() {
                 let window = &self.windows[i];
