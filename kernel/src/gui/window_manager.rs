@@ -264,10 +264,33 @@ impl WindowManager {
         while let Some(event) = mouse::poll_event() {
             self.handle_mouse(event);
         }
-
         // Process keyboard events
         while let Some(event) = keyboard::poll_key() {
             self.handle_keyboard(event);
+        }
+        // Dispatch any pending widget actions
+        self.dispatch_pending_actions();
+    }
+
+    /// Poll focused window's widget for a pending action and dispatch it.
+    fn dispatch_pending_actions(&mut self) {
+        use super::widgets::PendingAction;
+
+        let action = if let Some(id) = self.focused {
+            self.windows.iter_mut()
+                .find(|w| w.id == id)
+                .and_then(|w| w.content.as_mut())
+                .and_then(|c| c.take_pending_action())
+        } else {
+            None
+        };
+
+        if let Some(action) = action {
+            match action {
+                PendingAction::OpenPathInNotepad { path, title } => {
+                    super::apps::notepad::launch_with_path(self, &title, &path);
+                }
+            }
         }
     }
 }
