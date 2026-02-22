@@ -1,4 +1,4 @@
-//\! Notepad application
+//! Notepad application
 
 use alloc::boxed::Box;
 use crate::drivers::framebuffer::Rect;
@@ -11,10 +11,10 @@ pub fn launch(wm: &mut WindowManager) {
     let rect = Rect::new(150, 100, 400, 300);
     let id = wm.create_window("Notepad", rect);
 
-    let textbox = TextBox::with_text("Welcome to rust-OS Notepad\!\n\nType here...");
+    let textbox = TextBox::with_text("Welcome to rust-OS Notepad!\n\nType here...");
     wm.set_window_content(id, Box::new(textbox));
 
-    serial_println\!("Notepad window opened");
+    serial_println!("Notepad window opened");
 }
 
 /// Launch Notepad pre-loaded with a file from RamFS (capped at 64 KB).
@@ -36,10 +36,10 @@ pub fn launch_with_path(wm: &mut WindowManager, title: &str, path: &str) {
         }
     };
 
-    let window_title = format\!("{} - Notepad", title);
+    let window_title = format!("{} - Notepad", title);
     let rect = Rect::new(170, 110, 420, 320);
     let id = wm.create_window(&window_title, rect);
     let tb = TextBox::with_text(&content);
     wm.set_window_content(id, Box::new(tb));
-    serial_println\!("Notepad opened: {}", path);
+    serial_println!("Notepad opened: {}", path);
 }

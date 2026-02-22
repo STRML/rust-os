@@ -1,4 +1,4 @@
-//\! File Browser application — Windows 3.1-style file manager
+//! File Browser application — Windows 3.1-style file manager
 
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
@@ -77,9 +77,9 @@ impl FileBrowserWidget {
                     dirs.push(name.trim_end_matches('/').to_string());
                 } else {
                     let file_path = if self.current_path == "/" {
-                        format\!("/{}", name)
+                        format!("/{}", name)
                     } else {
-                        format\!("{}/{}", self.current_path, name)
+                        format!("{}/{}", self.current_path, name)
                     };
                     let size = fs.read_file(&file_path).map(|b| b.len()).unwrap_or(0);
                     files.push((name, size));
@@ -92,7 +92,7 @@ impl FileBrowserWidget {
         files.sort_by(|a, b| a.0.cmp(&b.0));
 
         // Parent entry first (except at root)
-        if self.current_path \!= "/" {
+        if self.current_path != "/" {
             self.entries.push(DirEntry { name: String::from(".."), is_dir: true, size: 0 });
         }
         for d in dirs {
@@ -102,18 +102,18 @@ impl FileBrowserWidget {
             self.entries.push(DirEntry { name, is_dir: false, size });
         }
 
-        let dir_count = self.entries.iter().filter(|e| e.is_dir && e.name \!= "..").count();
-        let file_count = self.entries.iter().filter(|e| \!e.is_dir).count();
-        self.status_msg = format\!("{} file(s), {} dir(s)", file_count, dir_count);
-        serial_println\!("FileBrowser: {} entries at {}", self.entries.len(), self.current_path);
+        let dir_count = self.entries.iter().filter(|e| e.is_dir && e.name != "..").count();
+        let file_count = self.entries.iter().filter(|e| !e.is_dir).count();
+        self.status_msg = format!("{} file(s), {} dir(s)", file_count, dir_count);
+        serial_println!("FileBrowser: {} entries at {}", self.entries.len(), self.current_path);
     }
 
     /// Build child path from current_path and a name (no trailing slash)
     fn child_path(&self, name: &str) -> String {
         if self.current_path == "/" {
-            format\!("/{}", name)
+            format!("/{}", name)
         } else {
-            format\!("{}/{}", self.current_path, name)
+            format!("{}/{}", self.current_path, name)
         }
     }
 
@@ -135,12 +135,12 @@ impl FileBrowserWidget {
 
     /// Request to open a file. Only .txt files are supported; others show a message.
     fn open_file(&mut self, name: &str) {
-        if \!name.ends_with(".txt") {
-            self.status_msg = format\!("Cannot open '{}': only .txt files supported", name);
+        if !name.ends_with(".txt") {
+            self.status_msg = format!("Cannot open '{}': only .txt files supported", name);
             return;
         }
         let path = self.child_path(name);
-        serial_println\!("FileBrowser: signalling open {}", path);
+        serial_println!("FileBrowser: signalling open {}", path);
         self.pending = Some(PendingAction::OpenPathInNotepad {
             path,
             title: name.to_string(),
@@ -227,15 +227,15 @@ impl Widget for FileBrowserWidget {
             let label = if entry.name == ".." {
                 String::from("[..]")
             } else if entry.is_dir {
-                format\!("[DIR] {}", entry.name)
+                format!("[DIR] {}", entry.name)
             } else {
-                format\!("      {}", entry.name)
+                format!("      {}", entry.name)
             };
             fb.draw_text(rect.x + 12, item_y + 1, &label, fg);
 
             // File size (right side) — always shown for files, including zero-byte files
-            if \!entry.is_dir {
-                let size_str = format\!("{} B", entry.size);
+            if !entry.is_dir {
+                let size_str = format!("{} B", entry.size);
                 let size_x = rect.x + rect.width as i32 - size_str.len() as i32 * 8 - 4;
                 if size_x > rect.x + rect.width as i32 / 2 {
                     fb.draw_text(size_x, item_y + 1, &size_str, fg);
@@ -245,7 +245,7 @@ impl Widget for FileBrowserWidget {
 
         // Scroll position indicator (top-right of status bar)
         if self.entries.len() > visible && visible > 0 {
-            let indicator = format\!("{}/{}", self.scroll_offset + 1, self.entries.len());
+            let indicator = format!("{}/{}", self.scroll_offset + 1, self.entries.len());
             let ind_x = rect.x + rect.width as i32 - indicator.len() as i32 * 8 - 4;
             fb.draw_text(ind_x, status_y + 2, &indicator, colors::DARK_GRAY);
         }
@@ -259,7 +259,7 @@ impl Widget for FileBrowserWidget {
             }
             DecodedKey::Unicode('\x08') => {
                 // Backspace = navigate up
-                if self.current_path \!= "/" {
+                if self.current_path != "/" {
                     self.enter_dir("..");
                 }
             }
@@ -271,7 +271,7 @@ impl Widget for FileBrowserWidget {
                             self.scroll_offset = idx - 1;
                         }
                     }
-                    None if \!self.entries.is_empty() => {
+                    None if !self.entries.is_empty() => {
                         self.selected_idx = Some(0);
                     }
                     _ => {}
@@ -289,7 +289,7 @@ impl Widget for FileBrowserWidget {
                             self.scroll_offset = new_idx.saturating_sub(visible.saturating_sub(1));
                         }
                     }
-                    None if \!self.entries.is_empty() => {
+                    None if !self.entries.is_empty() => {
                         self.selected_idx = Some(0);
                     }
                     _ => {}
@@ -336,5 +336,5 @@ pub fn launch(wm: &mut WindowManager) {
     let rect = Rect::new(180, 100, 400, 280);
     let id = wm.create_window("File Manager", rect);
     wm.set_window_content(id, Box::new(FileBrowserWidget::new()));
-    serial_println\!("File Browser window opened");
+    serial_println!("File Browser window opened");
 }

@@ -1,4 +1,4 @@
-//\! UI Widgets for rust-OS.
+//! UI Widgets for rust-OS.
 
 use alloc::string::String;
 use crate::drivers::framebuffer::{Framebuffer, Rect};
