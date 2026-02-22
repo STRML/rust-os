@@ -16,6 +16,8 @@ use crate::serial_println;
 const PATH_BAR_HEIGHT: i32 = 20;
 const STATUS_BAR_HEIGHT: i32 = 18;
 const ITEM_HEIGHT: i32 = 16;
+/// Double-click window: 50 ticks @ 100 Hz PIT = 500 ms
+const DOUBLE_CLICK_TICKS: u64 = 50;
 
 /// A single entry in the directory listing
 struct DirEntry {
@@ -282,8 +284,9 @@ impl Widget for FileBrowserWidget {
                         let new_idx = idx + 1;
                         self.selected_idx = Some(new_idx);
                         // Scroll down if new selection is below visible window
-                        if new_idx >= self.scroll_offset + 10 {
-                            self.scroll_offset = new_idx.saturating_sub(9);
+                        let visible = self.visible_rows(self.last_render_height.load(Ordering::Relaxed));
+                        if visible > 0 && new_idx >= self.scroll_offset + visible {
+                            self.scroll_offset = new_idx.saturating_sub(visible.saturating_sub(1));
                         }
                     }
                     None if \!self.entries.is_empty() => {
@@ -312,7 +315,7 @@ impl Widget for FileBrowserWidget {
 
         let now = crate::interrupts::get_ticks();
         let is_double = self.last_click_idx == Some(row_idx)
-            && now.saturating_sub(self.last_click_time) < 50;
+            && now.saturating_sub(self.last_click_time) < DOUBLE_CLICK_TICKS;
 
         self.selected_idx = Some(row_idx);
         self.last_click_time = now;
